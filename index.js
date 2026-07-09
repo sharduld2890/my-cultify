@@ -77,12 +77,19 @@ const ENABLE_WAITLIST = config.enableWaitlist !== false;
 const PREFERRED_CLASSES_IN_ORDER = [];
 let currentPreference = 1;
 PREFERRED_WORKOUT_NAMES.forEach(name => {
-    let matches = Object.values(ActivityType).filter(activity => activity.name === name);
-    matches.forEach(m => {
-        let cloned = Object.assign({}, m);
-        cloned.preference = currentPreference++;
-        PREFERRED_CLASSES_IN_ORDER.push(cloned);
-    });
+    let matches = Object.values(ActivityType).filter(activity => activity.name.toUpperCase().includes(name.toUpperCase()));
+    if (matches.length > 0) {
+        matches.forEach(m => {
+            let cloned = Object.assign({}, m);
+            cloned.preference = currentPreference++;
+            PREFERRED_CLASSES_IN_ORDER.push(cloned);
+        });
+    } else {
+        PREFERRED_CLASSES_IN_ORDER.push({
+            name: name,
+            preference: currentPreference++
+        });
+    }
 });
 
 function hasBookingForDate(classesForDay) {
@@ -102,6 +109,11 @@ function hasBookingForDate(classesForDay) {
 
 async function main() {
     try {
+        console.log(`--- DEBUG INFO ---`);
+        console.log(`Cookies parsed? ${config.cookies ? '***' : 'false'}`);
+        console.log(`API Key parsed/defaulted? ${config.apiKey ? '***' : 'false'}`);
+        console.log(`Auth header parsed? ${config.authorization ? '***' : 'false'}`);
+        console.log(`------------------`);
         let classes = await makeAPICall({}, CURE_FIT_HOST, URI.GET_CLASSES, HTTP_GET, commonHeaders);
         let date = classes.days[classes.days.length - 1].id;
         
@@ -215,7 +227,7 @@ function getSlots(classesForDay, slot, classTypes) {
     
     let classIDs = centerClasses.classes.filter(function (classs) {
         let filterElement = classTypes.filter(function (classType) {
-            return classType.id == classs.workoutId && classType.name == classs.workoutName
+            return (classType.id == classs.workoutId && classType.name == classs.workoutName) || classs.workoutName.toUpperCase().includes(classType.name.toUpperCase());
         })[0];
         if (!filterElement) {
             return false;
