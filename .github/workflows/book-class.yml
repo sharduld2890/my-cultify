@@ -30,3 +30,4 @@ jobs:
           ENABLE_WAITLIST: ${{ secrets.ENABLE_WAITLIST }}
         run: bun index.js
 
+
